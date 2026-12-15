@@ -3,142 +3,129 @@ TERRAFORM (0.14)(tight control over the server )   [Dheekshith youtube & AS Tech
 
 SbrTechWorld -> for terraform compare with aws module and ec2 iam like that 
 --------------------------------------------------------------------------------------------------------------------
+- Terraform creates infrastructure. Ansible configures software on that infrastructure.
+
 CLASS 1 23-02-2022
-Q) why not using terraform to delpoyment of application
-Terraform v/s Ansible 
- * HCL->HashiCorp Configuration Language (Ansible YAML)
- * Infrastructure as a Code Tools like it will initiate LB and EC2 in cloud 
-   ansible Configuration management tool like ansible used to deploy apps on top of the cloud 
- * It will maintain the state of infrastructure (terraform.tfstate)
- * Terraform highly depends on the state or life-cycle management but ansible does not 
- * it is push based architecture 
- * IAC
- * Push model 
- * extention will .tf for ansible .yaml 
 
-ADVENTAGE :-
-PLANNABILITY: we can plan before making any actual changes to the infrastructure
-RE-USABILITY: same peice of code can be re-used for multiple environment or 
-              multiple teams by just making miner changes 
-MAINTAINABILTY: terraform cong file can be easily maintain through any 
-                source code management tool like GIT 
--------------------------------------------------------------------------------------------------------------
-Terraform : version 0.14 (teraform registrey )
-command --> terraform -version
+TERRAFORM
+- Type: Infrastructure as Code (IaC)
+- Creates cloud resources: EC2, load balancer, VPC, S3, etc.
+- Language: HCL (HashiCorp Configuration Language)
+- Files: .tf
+- Uses state file (terraform.tfstate) to track what it built
+- Depends heavily on state and lifecycle (plan, apply, destroy)
+- Runs from your machine or CI/CD and calls cloud APIs
+- Modules and providers come from the Terraform Registry
+- tool is written in Go-lan
+- The latest stable version of Terraform is 1.15.8, released July 8, 2026.
+  Command: terraform -version
   
-IAC (Infrastructure as a Code)
-  -> Infrastructure as a code is a process of managing and provisioning infrastructure through 
-     configuration files
-  -> There are two approches for implementing IAC they are called  push and pull approach.
-  -> Terraform and ansibles are Push approches
-   
-Terraform :
-      Terraform is an open source IAC tool developed by Hashicorp,and is used to plan, apply, and delete
-	  infrastructure using HCL(Hashicorp Configuration Language).
 
-* Extensions for Terraform Configuration files is .tf	
-* Terraform is a tool from hasicorp this tool is written in Go-lan
+ADVANTAGES OF TERRAFORM
+- Plannability: see changes (terraform plan) before applying anything
+- Re-usability: same code for multiple environments/teams by changing variables
+- Maintainability: config files versioned in Git like any source code
 -----------------------------------------------------------------------------------------------------------------
 * Terraform architecture/infrastructure -> IAC tool explian IAC 
  provider, terraform block, resource block, output, var.tf , data source, provisioner  
 --------------------------------------------------------------------------------------------------------------------
-Installation Steps :
-
-Step 1: Download the executable from the terraform website
-step 2: extract the zip and copy the executable to some folder
-step 3: add the path to the system environmental variables
-
-in my local we will use visual studio code where we right the code  (( code . ))
-
---------------------------------------------------------------------------------------------------------------------
-create file with  main.tf
-contains all major configurations
-first we provide what type of provider you work
-which region you work
-create resource means ec2 instance and gave resource 
-"<resource_type" "<resource_name>"
-region = "region-name"
-access_key = "<>"
-secret_key = "<>"
-
-/*   comment it out of multiple line  */			 
-// -> comment it out for single line 
-
+# Provider: tells Terraform which cloud and region to use
 provider "aws" {
-    region = "ap-south-1"
+  region = "ap-south-1"
 }
-resource "aws_instance" "my-instance" {
-     ami ="<ami type>"
-	 instance_type = "t2.micro"
-	 key_name = "keypair name in your region"
-	 tags = {
-	   Name: "teraform-ec2"
-	 }
+
+# Resource: the EC2 instance to create
+resource "aws_instance" "my_instance" {
+  ami           = "ami-xxxxxxxxxxxxxxxxx"   # replace with a valid AMI ID for ap-south-1
+  instance_type = "t2.micro"
+  key_name      = "your-key-pair-name"      # must exist in ap-south-1
+
+  tags = {
+    Name = "terraform-ec2"
+  }
 }
+
 --------------------------------------------------------------------------------------------------------------------
-Providers : Terraform uses a plugin base architecture called providers.to support hundreds of 
-   infrastructure and service provider.the teraform init command downloads and install providers used 
-   with in the configuration files   
-   Syntax :    provider "aws" {
-               region = "<aws-region">
-				  access_key = "<access_key here>"
-				  secret_key = "<secret_key here>"
-				} 
+PROVIDERS
+- Plugins that let Terraform talk to a platform's API (AWS, Azure, GCP, etc.)
+- Terraform supports hundreds of providers
+- terraform init downloads and installs the providers used in the configuration
+  (stored in the .terraform folder)
+- Syntax:
+  provider "aws" {
+    region = "ap-south-1"
+  }
+- Don't hardcode access_key / secret_key; use aws configure or environment variables
 ---------------------------------------------------------------------------------------------------------------
   Terraform Life Cycle (or) Execution Process :
 
-1.terraform init : 
-* it intialize a working directory contain terraform configuration files.
-* we can run terraform init multiple times (S3 bucket intialization,Datasource,)	
-* it will check which provider is going be used 
-* download provider plugin  (it will show version also)  
-* it initialize the child module  
-* it intializes the backend (terraform.tfstate --> if we keep that in remote location then backend)
-* (ls -a and ls .terraform/*) 
+1.terraform init : it initialize a working directory contain terraform configuration files.
+
+* Download provider:
+* Download modules: fetches reusable code (child module) you call. 
+* Sets up the backend: decide where the state file is kept, such as your laptop(default) or s3 bucket.
+  	State File (terraform.tfstate) : A Ec2 is created and record in s3, your team mate runs init: 
+	they are connected to same state file. They run plan: it shown no changes.
+* it also create .terraform/ folder for downloads and .terraform.lock.hcl file that records provider versions 
+  (ls -a and ls .terraform/*) 
  
+when it run again: when you add provider or module, change module source and version or change the backend
 --------------------------------------------------------------------------------------------------------------------
-2.Terraform Plan : the main adventage of the terraform plan is it will not going to effect with 
-   original infrastructure but it will going to give execution plan 
-  -> this execution plan is created by using .tf file which is present in a directory which is 
-     initialized by terraform init command
-  -> Through this command we can check execution plan is met with over   
-       expectations without making any changes to the real infrastructure.
-	   
-*(0 to add,0 to change,0 to destroy)
+2.Terraform Plan : 
+- Compares three things: your code, the state file, and the real resources in AWS.
+- Shows the difference as an execution plan (a to-do list of what will be added, changed, or deleted).
+- It is a dry run. It does NOT change any infrastructure but it will going to give execution plan.
+- Plan: 1 to add,0 to change,0 to destroy. means one new resouse is created.
 
-commands :
-terraform plan
+* Save the plan:
+  terraform plan -out=tfplan -> saves the plan to a file.
+  terraform apply tfplan     -> applies exactly the saved plan, no "yes" promt
+  - If the state changes after saving, the plan is STALE.
+    Terraform should refuse it ("Saved plan is stale").
+    Fix: run terraform plan -out=tfplan again.
+  - Mostly used in ci/cd for review and approval
+  - file is binary, NOT encrypted
 
-teraform plan -out <filename> --> to save terraform plan to a file.it is in encrypted format.
-                                use while changes apply
+CONFLICT SCENARIO (Person A vs Person B)
+- A: writes S3 bucket code, runs init + plan -out=tfplan, waits for approval
+- B: runs init + plan, gets approved, applies first (state updated)
+- A's saved plan is now STALE (made before B's change)
+- A runs apply tfplan -> "Saved plan is stale" error
+- Fix: A runs plan -out=tfplan again, gets approval, applies
+
+- Same bucket name by both -> "BucketAlreadyExists" (S3 names are unique across AWS)
+
+HOW TO PREVENT
+- State locking (S3 + DynamoDB): one apply at a time, others wait 
 --------------------------------------------------------------------------------------------------------------------
-3.Terraform Apply : The Terraform apply command is used to apply the changes in the configuration files to
-    reach the desired state infracture.
-	* terraform state file is created 
+3.Terraform Apply :
+- Makes real infrastructure match the code
+- Shows plan, asks "yes", then creates/changes/deletes resources
+- Writes results to the state file (created on first apply if missing)
 
-Commands :
-terraform apply
-terraform apply --auto-approve --> to apply changes without manual approval
-terraform apply -target=<resource_name>.<referance_name>  (multiple target also craeted)
-terraform apply <plan_file>  --> To apply a particular plan file
+FORMS
+- terraform apply                    -> plan + asks "yes"
+- terraform apply --auto-approve     -> no "yes" prompt (pipelines; risky in prod)
+- terraform apply -target=TYPE.NAME  -> only that resource (repeat -target for many)
+- terraform apply tfplan             -> apply saved plan exactly, no prompt
 
-terraform state list -> once we apply what are all the things has been created from this state file 
-(list of <resource_name>.<referance_name>)
+terraform state list = lists what Terraform recorded in state (TYPE.NAME), not what exists in AWS now
 --------------------------------------------------------------------------------------------------------------------
-4.Terraform Destroy : The Terraform destroy command is used to destroy a teraform managed infrastructure
+4.Terraform Destroy : Deletes Terraform-managed infrastructure from AWS and updates state (destroy is permanent)
  
-Commands :
-terraform destroy
-terraform plan -destroy
-terraform destroy -target=<resource_name>.<referance_name> 
+FORMS
+- terraform destroy                       -> shows plan, asks "yes", deletes all resources
+- terraform destroy -target=TYPE.NAME     -> deletes only that resource (use carefully)
 --------------------------------------------------------------------------------------------------------------------
-5.Terraform Validate : 
-- syntax check 
-- suppose if you miss the "" then it will inform 
+5.Terraform Validate : syntax check 
+Ex: bucket = myapp-prod-logs     # wrong
+    bucket = "myapp-prod-logs"   # correct
 	
-6. Terraform fmt -> rewrite in cananical formate (visually good withrespect to indentation)
+6. Terraform fmt: Rewrites code into standard Terraform format (indentation, spacing, alignment)
 ---------------------------------------------------------------------------------------------------------	
-* in plan, apply, destroy we can mention '-target=<resource_name>.<referance_name>'
+* in plan, apply, destroy we can mention '-target=<resource_type>.<resource_name>'
+
+terraform plan -target=aws_s3_bucket.app_logs
 ---------------------------------------------------------------------------------------------------------
 ---------------------------------------------------------------------------------------------------------
 CLASS 2 13-11-2021
